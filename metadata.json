@@ -1,0 +1,6 @@
+{
+  "name": "Aplikasi Penilaian Sumatif Kelas 5",
+  "description": "Aplikasi penilaian sumatif Kurikulum Merdeka Kelas 5 dengan Portal Orang Tua & Guru, analisis KKM, radar capaian, rekap peringkat, dan impor/ekspor Excel/CSV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "ClassRecord": {
+      "title": "ClassRecord",
+      "description": "Comprehensive Grade 5 assessment records, including students, subjects, columns, grades, and KKM configuration",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identifier for the class assessment document"
+        },
+        "students": {
+          "type": "array",
+          "description": "List of enrolled students with attendance number and name"
+        },
+        "subjects": {
+          "type": "array",
+          "description": "List of subjects including custom local subjects"
+        },
+        "columns": {
+          "type": "array",
+          "description": "List of summative assessment columns"
+        },
+        "grades": {
+          "type": "object",
+          "description": "Nested score records per student, semester, subject, and column"
+        },
+        "settings": {
+          "type": "object",
+          "description": "School and assessment settings such as KKM, school name, and teacher info"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last update"
+        }
+      },
+      "required": ["id", "students", "subjects", "columns", "grades", "settings"]
+    }
+  },
+  "firestore": {
+    "/class_records/{classId}": {
+      "schema": "ClassRecord",
+      "description": "Collection storing class assessment records accessible by teachers and parents"
+    }
+  }
+}

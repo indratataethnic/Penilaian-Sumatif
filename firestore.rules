@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidClassRecord(data) {
+      return data.keys().hasAll(['id', 'students', 'subjects', 'columns', 'grades', 'settings']) &&
+             data.id is string && data.id.size() <= 64 &&
+             data.students is list && data.students.size() <= 150 &&
+             data.subjects is list && data.subjects.size() <= 40 &&
+             data.columns is list && data.columns.size() <= 30 &&
+             data.grades is map &&
+             data.settings is map;
+    }
+
+    match /class_records/{classId} {
+      allow get, list: if isValidId(classId);
+      allow create, update: if isValidId(classId) && isValidClassRecord(request.resource.data);
+      allow delete: if false;
+    }
+  }
+}
