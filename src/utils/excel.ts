@@ -1,17 +1,26 @@
 import * as XLSX from 'xlsx';
 import { Student, Subject, ColumnDefinition, StudentGrades, Semester } from '../types';
-import { calculateSubjectFinalScore, calculateClassSummaries } from './calculations';
+import { calculateClassSummaries, getExamColumnIds } from './calculations';
+
+export type ExcelTemplateMode = 'all' | 'sts' | 'sas';
 
 /**
- * Generate and download single-sheet Excel template for all subjects with STS & SAS columns
+ * Generate and download single-sheet Excel template for all subjects (STS & SAS, STS only, or SAS only)
  */
-export function downloadExcelTemplate(students: Student[], subjects: Subject[]) {
-  const subjectExamHeaders = subjects.flatMap((s) => [
-    `${s.nama} - STS`,
-    `${s.nama} - SAS`,
-  ]);
+export function downloadExcelTemplate(
+  students: Student[],
+  subjects: Subject[],
+  mode: ExcelTemplateMode = 'all'
+) {
+  const getSubjectHeaders = (s: Subject) => {
+    if (mode === 'sts') return [`${s.nama} - STS`];
+    if (mode === 'sas') return [`${s.nama} - SAS`];
+    return [`${s.nama} - STS`, `${s.nama} - SAS`];
+  };
 
-  // Header row: Absen, Nama Murid, then STS & SAS for every subject
+  const subjectExamHeaders = subjects.flatMap(getSubjectHeaders);
+
+  // Header row: Absen, Nama Murid, then exam columns for every subject
   const headers = ['No. Absen', 'Nama Murid', ...subjectExamHeaders];
 
   // Rows with student names or sample placeholder rows if empty
@@ -23,8 +32,8 @@ export function downloadExcelTemplate(students: Student[], subjects: Subject[]) 
             'Nama Murid': std.nama,
           };
           subjects.forEach((subj) => {
-            rowData[`${subj.nama} - STS`] = '';
-            rowData[`${subj.nama} - SAS`] = '';
+            if (mode === 'all' || mode === 'sts') rowData[`${subj.nama} - STS`] = '';
+            if (mode === 'all' || mode === 'sas') rowData[`${subj.nama} - SAS`] = '';
           });
           return rowData;
         })
@@ -33,20 +42,24 @@ export function downloadExcelTemplate(students: Student[], subjects: Subject[]) 
             'No. Absen': 1,
             'Nama Murid': 'Contoh Siswa 1',
             ...Object.fromEntries(
-              subjects.flatMap((s) => [
-                [`${s.nama} - STS`, 85],
-                [`${s.nama} - SAS`, 88],
-              ])
+              subjects.flatMap((s) => {
+                const entries: [string, number][] = [];
+                if (mode === 'all' || mode === 'sts') entries.push([`${s.nama} - STS`, 85]);
+                if (mode === 'all' || mode === 'sas') entries.push([`${s.nama} - SAS`, 88]);
+                return entries;
+              })
             ),
           },
           {
             'No. Absen': 2,
             'Nama Murid': 'Contoh Siswa 2',
             ...Object.fromEntries(
-              subjects.flatMap((s) => [
-                [`${s.nama} - STS`, 78],
-                [`${s.nama} - SAS`, 80],
-              ])
+              subjects.flatMap((s) => {
+                const entries: [string, number][] = [];
+                if (mode === 'all' || mode === 'sts') entries.push([`${s.nama} - STS`, 78]);
+                if (mode === 'all' || mode === 'sas') entries.push([`${s.nama} - SAS`, 80]);
+                return entries;
+              })
             ),
           },
         ];
@@ -62,9 +75,125 @@ export function downloadExcelTemplate(students: Student[], subjects: Subject[]) 
   worksheet['!cols'] = colWidths;
 
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Format Nilai Kelas 5');
+  const modeLabel = mode === 'sts' ? 'STS' : mode === 'sas' ? 'SAS' : 'STS_SAS';
+  const sheetTitle = mode === 'sts' ? 'Format Nilai STS' : mode === 'sas' ? 'Format Nilai SAS' : 'Format Nilai Kelas 5';
+  XLSX.utils.book_append_sheet(workbook, worksheet, sheetTitle);
 
-  XLSX.writeFile(workbook, `Format_Nilai_STS_SAS_Kelas5_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  XLSX.writeFile(workbook, `Format_Nilai_${modeLabel}_Kelas5_${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
+
+/**
+ * Export STS-only or SAS-only scores across all subjects to a standalone Excel file.
+ * Uses "<Mapel> - STS" / "<Mapel> - SAS" headers so the exported sheet can also be re-imported cleanly.
+ */
+export function exportExamScoresToExcel(
+  examType: 'sts' | 'sas',
+  students: Student[],
+  subjects: Subject[],
+  columns: ColumnDefinition[],
+  grades: StudentGrades,
+  semester: Semester,
+  kkm: number,
+  className: string
+) {
+  const { stsId, sasId } = getExamColumnIds(columns);
+  const examColId = examType === 'sts' ? stsId : sasId;
+  const label = examType.toUpperCase();
+
+  const sortedStudents = [...students].sort((a, b) => a.absen - b.absen);
+
+  const computed = sortedStudents.map((std) => {
+    const scoresBySubj: Record<string, number | null> = {};
+    const validScores: number[] = [];
+    let remedialCount = 0;
+
+    subjects.forEach((subj) => {
+      const raw = examColId ? grades[std.id]?.[semester]?.[subj.id]?.[examColId] : undefined;
+      const val = typeof raw === 'number' && !isNaN(raw) ? raw : null;
+      scoresBySubj[subj.id] = val;
+      if (val !== null) {
+        validScores.push(val);
+        if (examType === 'sas' && val < kkm) {
+          remedialCount += 1;
+        }
+      }
+    });
+
+    const avg =
+      validScores.length > 0
+        ? Math.round((validScores.reduce((acc, v) => acc + v, 0) / validScores.length) * 10) / 10
+        : null;
+
+    return {
+      student: std,
+      scoresBySubj,
+      avg,
+      remedialCount,
+      hasAnyScore: validScores.length > 0,
+    };
+  });
+
+  // Rank only students who have at least one valid score for this exam
+  const scoredSorted = [...computed]
+    .filter((item) => item.avg !== null)
+    .sort((a, b) => (b.avg as number) - (a.avg as number));
+  const rankMap = new Map<string, number>();
+  let currentRank = 1;
+  scoredSorted.forEach((item, idx) => {
+    if (idx > 0 && (item.avg as number) < (scoredSorted[idx - 1].avg as number)) {
+      currentRank = idx + 1;
+    }
+    rankMap.set(item.student.id, currentRank);
+  });
+
+  const subjectHeaders = subjects.map((s) => `${s.nama} - ${label}`);
+  const headers = [
+    'No. Absen',
+    'Nama Murid',
+    ...subjectHeaders,
+    `Rata-rata ${label}`,
+    ...(examType === 'sas' ? ['Jml Remedial SAS'] : []),
+    'Peringkat',
+  ];
+
+  const rows = computed.map((item) => {
+    const row: Record<string, string | number> = {
+      'No. Absen': item.student.absen,
+      'Nama Murid': item.student.nama,
+    };
+
+    subjects.forEach((subj) => {
+      const val = item.scoresBySubj[subj.id];
+      row[`${subj.nama} - ${label}`] = val !== null ? val : '-';
+    });
+
+    row[`Rata-rata ${label}`] = item.avg !== null ? item.avg : '-';
+    if (examType === 'sas') {
+      row['Jml Remedial SAS'] = item.hasAnyScore ? item.remedialCount : '-';
+    }
+    row['Peringkat'] = rankMap.get(item.student.id) ?? '-';
+
+    return row;
+  });
+
+  const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
+
+  worksheet['!cols'] = [
+    { wch: 10 },
+    { wch: 26 },
+    ...subjectHeaders.map((h) => ({ wch: Math.max(18, h.length + 2) })),
+    { wch: 14 },
+    ...(examType === 'sas' ? [{ wch: 17 }] : []),
+    { wch: 11 },
+  ];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, `Nilai ${label} Sem ${semester}`);
+
+  XLSX.writeFile(
+    workbook,
+    `Nilai_${label}_${className.replace(/\s+/g, '_')}_Sem${semester}.xlsx`
+  );
 }
 
 /**

@@ -7,7 +7,12 @@ import {
   Semester,
   AppSettings,
 } from '../types';
-import { calculateSubjectClassStats, calculateSubjectFinalScore } from '../utils/calculations';
+import {
+  calculateSubjectClassStats,
+  calculateSubjectFinalScore,
+  getExamColumnIds,
+  getSubjectSasScore,
+} from '../utils/calculations';
 import {
   Plus,
   Trash2,
@@ -53,6 +58,7 @@ export const GradeEntryTab: React.FC<GradeEntryTabProps> = ({
   const [activeSubjectId, setActiveSubjectId] = useState<string>(subjects[0]?.id || 'pabp');
 
   const activeSubject = subjects.find((s) => s.id === activeSubjectId) || subjects[0];
+  const { sasId } = getExamColumnIds(columns);
 
   const stats = activeSubject
     ? calculateSubjectClassStats(
@@ -145,7 +151,7 @@ export const GradeEntryTab: React.FC<GradeEntryTabProps> = ({
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] font-medium text-slate-500">Siswa Tuntas ($\ge {settings.kkm}$)</p>
+            <p className="text-[11px] font-medium text-slate-500">Tuntas SAS (≥ {settings.kkm})</p>
             <p className="text-xl font-bold text-emerald-600 tabular-nums font-mono">
               {stats.tuntas} <span className="text-xs font-normal text-slate-400">({stats.completionRate}%)</span>
             </p>
@@ -157,7 +163,7 @@ export const GradeEntryTab: React.FC<GradeEntryTabProps> = ({
             <AlertCircle className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[11px] font-medium text-slate-500">Perlu Remedial ($&lt; {settings.kkm}$)</p>
+            <p className="text-[11px] font-medium text-slate-500">Remedial SAS (&lt; {settings.kkm})</p>
             <p className="text-xl font-bold text-rose-600 tabular-nums font-mono">
               {stats.remedial} <span className="text-xs font-normal text-slate-400">siswa</span>
             </p>
@@ -186,7 +192,7 @@ export const GradeEntryTab: React.FC<GradeEntryTabProps> = ({
               Entri Nilai: {activeSubject?.nama}
             </h3>
             <p className="text-xs text-slate-500">
-              Semester {currentSemester === '1' ? '1 (Ganjil)' : '2 (Genap)'} · Nilai di bawah KKM ({settings.kkm}) otomatis disorot merah.
+              Semester {currentSemester === '1' ? '1 (Ganjil)' : '2 (Genap)'} · Status remedial sementara hanya berlaku pada nilai SAS (&lt; KKM {settings.kkm}).
             </p>
           </div>
 
@@ -278,13 +284,20 @@ export const GradeEntryTab: React.FC<GradeEntryTabProps> = ({
                     columns,
                     grades
                   );
-                  const isBelowKKM = finalScore !== null && finalScore < settings.kkm;
+                  const sasScore = getSubjectSasScore(
+                    student.id,
+                    currentSemester,
+                    activeSubject.id,
+                    columns,
+                    grades
+                  );
+                  const isSasRemedial = sasScore !== null && sasScore < settings.kkm;
 
                   return (
                     <tr
                       key={student.id}
                       className={`hover:bg-slate-50/70 transition-colors ${
-                        isBelowKKM ? 'bg-rose-50/20' : ''
+                        isSasRemedial ? 'bg-rose-50/25' : ''
                       }`}
                     >
                       {/* No. Absen */}
@@ -302,7 +315,8 @@ export const GradeEntryTab: React.FC<GradeEntryTabProps> = ({
                         const rawScore =
                           grades[student.id]?.[currentSemester]?.[activeSubject.id]?.[col.id];
                         const val = typeof rawScore === 'number' ? rawScore : '';
-                        const isCellBelowKKM = typeof rawScore === 'number' && rawScore < settings.kkm;
+                        const isCellBelowKKM =
+                          col.id === sasId && typeof rawScore === 'number' && rawScore < settings.kkm;
 
                         return (
                           <td key={col.id} className="py-2 px-2 text-center">
@@ -327,20 +341,14 @@ export const GradeEntryTab: React.FC<GradeEntryTabProps> = ({
                       })}
 
                       {/* Nilai Akhir */}
-                      <td
-                        className={`py-3 px-4 text-center font-extrabold text-sm tabular-nums font-mono ${
-                          isBelowKKM
-                            ? 'bg-rose-100/60 text-rose-700'
-                            : 'bg-blue-50/70 text-blue-800'
-                        }`}
-                      >
+                      <td className="py-3 px-4 text-center font-extrabold text-sm tabular-nums font-mono bg-blue-50/70 text-blue-800">
                         {finalScore !== null ? finalScore : '-'}
                       </td>
 
-                      {/* Status */}
+                      {/* Status (berdasarkan nilai SAS saja) */}
                       <td className="py-3 px-3 text-center">
-                        {finalScore !== null ? (
-                          finalScore >= settings.kkm ? (
+                        {sasScore !== null ? (
+                          sasScore >= settings.kkm ? (
                             <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                               Tuntas
                             </span>

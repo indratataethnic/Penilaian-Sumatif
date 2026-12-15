@@ -112,20 +112,38 @@ export const ImportModal: React.FC<ImportModalProps> = ({
             </p>
           </div>
 
-          {/* Download Template shortcut */}
-          <div className="flex items-center justify-between p-3 bg-blue-50/70 border border-blue-100 rounded-xl">
+          {/* Download Template shortcuts */}
+          <div className="p-3.5 bg-blue-50/70 border border-blue-100 rounded-xl space-y-2.5">
             <div className="text-xs text-blue-900">
               <p className="font-semibold">Belum punya format Excel?</p>
-              <p className="text-blue-700">Unduh lembar format berisi kolom <strong>STS & SAS</strong> untuk seluruh mata pelajaran saat ini.</p>
+              <p className="text-blue-700">Unduh format gabungan <strong>STS & SAS</strong>, atau pilih khusus <strong>STS</strong> / <strong>SAS</strong> saja.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => downloadExcelTemplate(currentStudents, subjects)}
-              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors shadow-xs"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Unduh Format</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => downloadExcelTemplate(currentStudents, subjects, 'sts')}
+                className="px-3 py-1.5 bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Format STS</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadExcelTemplate(currentStudents, subjects, 'sas')}
+                className="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Format SAS</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadExcelTemplate(currentStudents, subjects, 'all')}
+                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Format STS & SAS</span>
+              </button>
+            </div>
           </div>
 
           {/* Drag & Drop / File Input Box */}
