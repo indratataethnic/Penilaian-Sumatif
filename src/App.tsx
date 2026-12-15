@@ -283,7 +283,7 @@ export default function App() {
       <footer className="border-t border-slate-200 bg-white py-6 mt-12 text-center text-xs text-slate-500 no-print">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>
-            {data.settings.schoolName} · Sistem Penilaian Sumatif Kurikulum Merdeka Kelas 5
+            {data.settings.schoolName} · Sistem Penilaian Sumatif Kurikulum Merdeka {data.settings.className}
           </p>
           <p className="text-slate-400">
             Tahun Ajaran {data.settings.academicYear} · KKM: {data.settings.kkm}

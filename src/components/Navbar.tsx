@@ -27,10 +27,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div>
             <h1 className="text-base font-bold text-slate-900 tracking-tight leading-none whitespace-nowrap">
-              Penilaian Sumatif Kelas 5
+              Penilaian Sumatif Kelas 5A
             </h1>
             <p className="text-[11px] text-slate-500 font-medium leading-none mt-1">
-              Kurikulum Merdeka · SD Negeri Sekar Melati 01
+              Kurikulum Merdeka · UPT SDN Karanganyar
             </p>
           </div>
         </div>

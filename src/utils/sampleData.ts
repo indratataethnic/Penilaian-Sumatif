@@ -21,8 +21,8 @@ export const DEFAULT_COLUMNS: ColumnDefinition[] = [
 
 export const DEFAULT_SETTINGS: AppSettings = {
   kkm: 75,
-  schoolName: 'SD Negeri Sekar Melati 01',
-  className: 'Kelas 5-A',
+  schoolName: 'UPT SDN Karanganyar',
+  className: 'Kelas 5A',
   academicYear: '2025/2026',
   teacherName: 'Siti Rahmawati, S.Pd.',
   headmasterName: 'Drs. Bambang Sudarsono, M.Pd.',

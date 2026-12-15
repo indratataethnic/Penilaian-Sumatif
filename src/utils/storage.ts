@@ -39,69 +39,93 @@ export function migrateSubjectsData(data: AppStoredData): {
     )
   );
 
-  if (!hasLegacySubject && !hasLegacyGrades) {
+  const currentSettings = data.settings || DEFAULT_SETTINGS;
+  const needsSchoolMigration =
+    currentSettings.schoolName === 'SD Negeri Sekar Melati 01' ||
+    currentSettings.className === 'Kelas 5-A';
+
+  if (!hasLegacySubject && !hasLegacyGrades && !needsSchoolMigration) {
     return { data, migrated: false };
   }
 
-  // Merge subject list keeping position of the first art subject
-  const hasSeniBudaya = data.subjects.some((s) => s.id === SENI_BUDAYA_SUBJECT.id);
-  let inserted = hasSeniBudaya;
-  const newSubjects: Subject[] = [];
+  const newSettings: AppSettings = {
+    ...DEFAULT_SETTINGS,
+    ...currentSettings,
+    schoolName:
+      currentSettings.schoolName === 'SD Negeri Sekar Melati 01'
+        ? 'UPT SDN Karanganyar'
+        : currentSettings.schoolName,
+    className:
+      currentSettings.className === 'Kelas 5-A'
+        ? 'Kelas 5A'
+        : currentSettings.className,
+  };
 
-  for (const subj of data.subjects) {
-    if (OLD_ART_IDS.includes(subj.id)) {
-      if (!inserted) {
-        newSubjects.push(SENI_BUDAYA_SUBJECT);
-        inserted = true;
+  let newSubjects = data.subjects;
+  let newGrades = data.grades;
+
+  if (hasLegacySubject || hasLegacyGrades) {
+    // Merge subject list keeping position of the first art subject
+    const hasSeniBudaya = data.subjects.some((s) => s.id === SENI_BUDAYA_SUBJECT.id);
+    let inserted = hasSeniBudaya;
+    newSubjects = [];
+
+    for (const subj of data.subjects) {
+      if (OLD_ART_IDS.includes(subj.id)) {
+        if (!inserted) {
+          newSubjects.push(SENI_BUDAYA_SUBJECT);
+          inserted = true;
+        }
+        continue;
       }
-      continue;
+      newSubjects.push(subj);
     }
-    newSubjects.push(subj);
-  }
 
-  // Merge grades per student, semester, and column
-  const newGrades: StudentGrades = JSON.parse(JSON.stringify(data.grades || {}));
-  Object.keys(newGrades).forEach((stdId) => {
-    (['1', '2'] as const).forEach((sem) => {
-      const semGrades = newGrades[stdId]?.[sem];
-      if (!semGrades) return;
+    // Merge grades per student, semester, and column
+    newGrades = JSON.parse(JSON.stringify(data.grades || {}));
+    Object.keys(newGrades).forEach((stdId) => {
+      (['1', '2'] as const).forEach((sem) => {
+        const semGrades = newGrades[stdId]?.[sem];
+        if (!semGrades) return;
 
-      const musik = semGrades.seni_musik;
-      const rupa = semGrades.seni_rupa;
-      if (musik || rupa) {
-        const merged: Record<string, number | null> = { ...(semGrades.seni_budaya || {}) };
-        const colIds = new Set<string>([
-          ...Object.keys(musik || {}),
-          ...Object.keys(rupa || {}),
-        ]);
+        const musik = semGrades.seni_musik;
+        const rupa = semGrades.seni_rupa;
+        if (musik || rupa) {
+          const merged: Record<string, number | null> = { ...(semGrades.seni_budaya || {}) };
+          const colIds = new Set<string>([
+            ...Object.keys(musik || {}),
+            ...Object.keys(rupa || {}),
+          ]);
 
-        colIds.forEach((colId) => {
-          if (typeof merged[colId] === 'number') return;
-          const values: number[] = [];
-          if (typeof musik?.[colId] === 'number' && !isNaN(musik[colId] as number)) {
-            values.push(musik[colId] as number);
-          }
-          if (typeof rupa?.[colId] === 'number' && !isNaN(rupa[colId] as number)) {
-            values.push(rupa[colId] as number);
-          }
-          if (values.length > 0) {
-            const avg = values.reduce((a, b) => a + b, 0) / values.length;
-            merged[colId] = Math.round(avg * 10) / 10;
-          }
-        });
+          colIds.forEach((colId) => {
+            if (typeof merged[colId] === 'number') return;
+            const values: number[] = [];
+            if (typeof musik?.[colId] === 'number' && !isNaN(musik[colId] as number)) {
+              values.push(musik[colId] as number);
+            }
+            if (typeof rupa?.[colId] === 'number' && !isNaN(rupa[colId] as number)) {
+              values.push(rupa[colId] as number);
+            }
+            if (values.length > 0) {
+              const avg = values.reduce((a, b) => a + b, 0) / values.length;
+              merged[colId] = Math.round(avg * 10) / 10;
+            }
+          });
 
-        semGrades.seni_budaya = merged;
-        delete semGrades.seni_musik;
-        delete semGrades.seni_rupa;
-      }
+          semGrades.seni_budaya = merged;
+          delete semGrades.seni_musik;
+          delete semGrades.seni_rupa;
+        }
+      });
     });
-  });
+  }
 
   return {
     data: {
       ...data,
       subjects: newSubjects,
       grades: newGrades,
+      settings: newSettings,
     },
     migrated: true,
   };

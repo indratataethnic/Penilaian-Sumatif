@@ -128,7 +128,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({
             Portal Informasi Hasil Belajar Siswa
           </span>
           <h2 className="text-2xl font-bold text-slate-900 mt-2">
-            Pencarian Rapor Nilai Sumatif Kelas 5
+            Pencarian Rapor Nilai Sumatif Kelas 5A
           </h2>
           <p className="text-sm text-slate-500 mt-1">
             Silakan masukkan nama murid atau nomor absen untuk melihat transparansi penilaian sumatif,
@@ -250,7 +250,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({
                       Absen #{selectedStudent.absen}
                     </span>
                     <span className="text-xs text-slate-500 font-medium">
-                      Kelas 5-A · Semester {semester === '1' ? '1 (Ganjil)' : '2 (Genap)'}
+                      {settings.className} · Semester {semester === '1' ? '1 (Ganjil)' : '2 (Genap)'}
                     </span>
                   </div>
                   <h3 className="text-2xl font-bold text-slate-900 mt-1">

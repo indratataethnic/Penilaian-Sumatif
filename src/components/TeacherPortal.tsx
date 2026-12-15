@@ -113,7 +113,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   const handleShareWhatsApp = () => {
     const url = window.location.origin + window.location.pathname;
     const text = encodeURIComponent(
-      `Yth. Bapak/Ibu Wali Murid Kelas 5,\nBerikut adalah link Portal Rapor Penilaian Sumatif Peserta Didik ${settings.schoolName}:\n\n${url}\n\nSilakan masukkan Nama Lengkap atau Nomor Absen putra/putri Anda untuk melihat hasil nilai sumatif, grafik capaian, dan ketuntasan KKM.`
+      `Yth. Bapak/Ibu Wali Murid ${settings.className},\nBerikut adalah link Portal Rapor Penilaian Sumatif Peserta Didik ${settings.schoolName}:\n\n${url}\n\nSilakan masukkan Nama Lengkap atau Nomor Absen putra/putri Anda untuk melihat hasil nilai sumatif, grafik capaian, dan ketuntasan KKM.`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
   };
