@@ -48,7 +48,7 @@ interface TeacherPortalProps {
   onUpdateKKM: (kkm: number) => void;
   onResetSampleData: () => void;
   onClearAllData: () => void;
-  onImportSuccess: (result: { newStudents: Student[]; updatedGrades: StudentGrades; message: string }) => void;
+  onImportSuccess: (result: { newStudents: Student[]; updatedGrades: StudentGrades; newColumns?: ColumnDefinition[]; message: string }) => void;
 }
 
 export const TeacherPortal: React.FC<TeacherPortalProps> = ({

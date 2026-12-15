@@ -3,13 +3,18 @@ import { Student, Subject, ColumnDefinition, StudentGrades, Semester } from '../
 import { calculateSubjectFinalScore, calculateClassSummaries } from './calculations';
 
 /**
- * Generate and download template Excel for all subjects
+ * Generate and download single-sheet Excel template for all subjects with STS & SAS columns
  */
 export function downloadExcelTemplate(students: Student[], subjects: Subject[]) {
-  // Header row
-  const headers = ['No. Absen', 'Nama Murid', ...subjects.map((s) => s.nama)];
+  const subjectExamHeaders = subjects.flatMap((s) => [
+    `${s.nama} - STS`,
+    `${s.nama} - SAS`,
+  ]);
 
-  // Rows with student names or placeholder rows if empty
+  // Header row: Absen, Nama Murid, then STS & SAS for every subject
+  const headers = ['No. Absen', 'Nama Murid', ...subjectExamHeaders];
+
+  // Rows with student names or sample placeholder rows if empty
   const rows =
     students.length > 0
       ? students.map((std) => {
@@ -18,21 +23,31 @@ export function downloadExcelTemplate(students: Student[], subjects: Subject[]) 
             'Nama Murid': std.nama,
           };
           subjects.forEach((subj) => {
-            rowData[subj.nama] = '';
+            rowData[`${subj.nama} - STS`] = '';
+            rowData[`${subj.nama} - SAS`] = '';
           });
           return rowData;
         })
       : [
-          // Sample placeholder row if no students yet
           {
             'No. Absen': 1,
             'Nama Murid': 'Contoh Siswa 1',
-            ...Object.fromEntries(subjects.map((s) => [s.nama, 85])),
+            ...Object.fromEntries(
+              subjects.flatMap((s) => [
+                [`${s.nama} - STS`, 85],
+                [`${s.nama} - SAS`, 88],
+              ])
+            ),
           },
           {
             'No. Absen': 2,
             'Nama Murid': 'Contoh Siswa 2',
-            ...Object.fromEntries(subjects.map((s) => [s.nama, 78])),
+            ...Object.fromEntries(
+              subjects.flatMap((s) => [
+                [`${s.nama} - STS`, 78],
+                [`${s.nama} - SAS`, 80],
+              ])
+            ),
           },
         ];
 
@@ -41,15 +56,15 @@ export function downloadExcelTemplate(students: Student[], subjects: Subject[]) 
   // Column width styling
   const colWidths = [
     { wch: 10 }, // No. Absen
-    { wch: 25 }, // Nama Murid
-    ...subjects.map(() => ({ wch: 18 })),
+    { wch: 26 }, // Nama Murid
+    ...subjectExamHeaders.map((h) => ({ wch: Math.max(18, h.length + 2) })),
   ];
   worksheet['!cols'] = colWidths;
 
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Format Nilai Kelas 5');
 
-  XLSX.writeFile(workbook, `Format_Nilai_Kelas5_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  XLSX.writeFile(workbook, `Format_Nilai_STS_SAS_Kelas5_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 /**
@@ -113,6 +128,7 @@ export function exportClassRecapToExcel(
 export interface ParseResult {
   newStudents: Student[];
   updatedGrades: StudentGrades;
+  newColumns?: ColumnDefinition[];
   importedCount: number;
   message: string;
 }
@@ -145,16 +161,108 @@ export async function parseExcelOrCsvFile(
           throw new Error('File Excel/CSV kosong atau tidak memiliki baris data.');
         }
 
-        // Clone current students & grades
-        let updatedStudents = [...currentStudents];
+        // Clone current students, columns & grades
+        const updatedStudents = [...currentStudents];
+        const updatedColumns = [...columns];
         const updatedGrades: StudentGrades = JSON.parse(JSON.stringify(currentGrades));
 
         let registeredCount = 0;
         let scoreUpdatesCount = 0;
+        let addedColumnsCount = 0;
 
-        // Subject name normalizer
+        // Normalizer
         const normalize = (str: string) =>
           str.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+        const ensureExamColumn = (colId: string, label: string) => {
+          if (!updatedColumns.some((c) => c.id === colId)) {
+            updatedColumns.push({ id: colId, label, isExam: true });
+            addedColumnsCount++;
+          }
+        };
+
+        const parseScore = (raw: any): number | null => {
+          if (raw === '' || raw === null || raw === undefined) return null;
+          const str = String(raw).trim().replace(',', '.');
+          if (!str) return null;
+          const val = parseFloat(str);
+          if (isNaN(val)) return null;
+          return Math.max(0, Math.min(100, Math.round(val * 10) / 10));
+        };
+
+        const matchSubjectByKey = (keyNorm: string): Subject | undefined => {
+          // Exact match first, then longest name/abbreviation match
+          return subjects.find(
+            (subj) =>
+              keyNorm === normalize(subj.nama) ||
+              keyNorm === normalize(subj.singkatan)
+          );
+        };
+
+        const parseHeaderToSubjectAndCol = (
+          rawKey: string
+        ): { subject: Subject; colId: string; colLabel?: string; isExam?: boolean } | null => {
+          const cleanKey = normalize(rawKey);
+          if (
+            cleanKey.includes('nama') ||
+            cleanKey === 'murid' ||
+            cleanKey === 'siswa' ||
+            cleanKey.includes('absen') ||
+            cleanKey === 'no' ||
+            cleanKey === 'nomor'
+          ) {
+            return null;
+          }
+
+          // Split by common separators like "-", "(", "/", ":" e.g. "Matematika - STS" or "Matematika (SAS)"
+          const parts = rawKey.split(/\s*[-–—(/:\[]\s*/).map((p) => p.replace(/[)\]]/g, '').trim()).filter(Boolean);
+          if (parts.length >= 2) {
+            const subjPart = normalize(parts.slice(0, -1).join(''));
+            const colPart = normalize(parts[parts.length - 1]);
+            const matchedSubj = matchSubjectByKey(subjPart);
+            if (matchedSubj) {
+              if (colPart === 'sts') {
+                return { subject: matchedSubj, colId: 'sts', colLabel: 'STS', isExam: true };
+              }
+              if (colPart === 'sas') {
+                return { subject: matchedSubj, colId: 'sas', colLabel: 'SAS', isExam: true };
+              }
+              const matchedCol = updatedColumns.find(
+                (c) => normalize(c.label) === colPart || normalize(c.id) === colPart
+              );
+              if (matchedCol) {
+                return { subject: matchedSubj, colId: matchedCol.id };
+              }
+            }
+          }
+
+          // Check trailing STS / SAS without separator e.g. "MTK STS"
+          for (const suffix of ['sts', 'sas'] as const) {
+            if (cleanKey.endsWith(suffix) && cleanKey.length > suffix.length) {
+              const subjPart = cleanKey.slice(0, -suffix.length);
+              const matchedSubj = matchSubjectByKey(subjPart);
+              if (matchedSubj) {
+                return {
+                  subject: matchedSubj,
+                  colId: suffix,
+                  colLabel: suffix.toUpperCase(),
+                  isExam: true,
+                };
+              }
+            }
+          }
+
+          // Fallback: legacy single-column-per-subject header (e.g. "Matematika")
+          const exactSubj = matchSubjectByKey(cleanKey);
+          if (exactSubj) {
+            return {
+              subject: exactSubj,
+              colId: updatedColumns[0]?.id || 'sumatif_1',
+            };
+          }
+
+          return null;
+        };
 
         rawJson.forEach((row, index) => {
           // Detect student name and absen
@@ -191,7 +299,6 @@ export async function parseExcelOrCsvFile(
           );
 
           if (!matchedStudent) {
-            // Auto register new student!
             matchedStudent = {
               id: `std-${Date.now()}-${index}`,
               absen: studentAbsen,
@@ -215,12 +322,12 @@ export async function parseExcelOrCsvFile(
               updatedGrades[matchedStudent.id][targetSemester][targetSubjectId] = {};
             }
 
-            columns.forEach((col) => {
+            updatedColumns.forEach((col) => {
               for (const key of Object.keys(row)) {
                 if (normalize(key) === normalize(col.label) || normalize(key) === normalize(col.id)) {
-                  const val = parseFloat(row[key]);
-                  if (!isNaN(val)) {
-                    updatedGrades[matchedStudent.id][targetSemester][targetSubjectId][col.id] = val;
+                  const val = parseScore(row[key]);
+                  if (val !== null) {
+                    updatedGrades[matchedStudent!.id][targetSemester][targetSubjectId][col.id] = val;
                     scoreUpdatesCount++;
                   }
                 }
@@ -228,28 +335,24 @@ export async function parseExcelOrCsvFile(
             });
           }
 
-          // Case B: Import from multi-subject sheet where columns match subject names
-          subjects.forEach((subj) => {
-            for (const key of Object.keys(row)) {
-              const cleanCol = normalize(key);
-              if (
-                cleanCol === normalize(subj.nama) ||
-                cleanCol === normalize(subj.singkatan) ||
-                cleanCol.includes(normalize(subj.singkatan))
-              ) {
-                const val = parseFloat(row[key]);
-                if (!isNaN(val)) {
-                  if (!updatedGrades[matchedStudent!.id][targetSemester][subj.id]) {
-                    updatedGrades[matchedStudent!.id][targetSemester][subj.id] = {};
-                  }
-                  // Assign to standard columns or first available column if single score provided
-                  const firstColId = columns[0]?.id || 'sumatif_1';
-                  updatedGrades[matchedStudent!.id][targetSemester][subj.id][firstColId] = val;
-                  scoreUpdatesCount++;
-                }
-              }
+          // Case B: Import from multi-subject sheet (supports "Mapel - STS", "Mapel - SAS", and legacy "Mapel")
+          for (const key of Object.keys(row)) {
+            const parsedHeader = parseHeaderToSubjectAndCol(key);
+            if (!parsedHeader) continue;
+
+            const val = parseScore(row[key]);
+            if (val === null) continue;
+
+            if (parsedHeader.isExam && parsedHeader.colLabel) {
+              ensureExamColumn(parsedHeader.colId, parsedHeader.colLabel);
             }
-          });
+
+            if (!updatedGrades[matchedStudent.id][targetSemester][parsedHeader.subject.id]) {
+              updatedGrades[matchedStudent.id][targetSemester][parsedHeader.subject.id] = {};
+            }
+            updatedGrades[matchedStudent.id][targetSemester][parsedHeader.subject.id][parsedHeader.colId] = val;
+            scoreUpdatesCount++;
+          }
         });
 
         // Re-sort students by absen number
@@ -258,8 +361,9 @@ export async function parseExcelOrCsvFile(
         resolve({
           newStudents: updatedStudents,
           updatedGrades,
+          newColumns: addedColumnsCount > 0 ? updatedColumns : undefined,
           importedCount: scoreUpdatesCount,
-          message: `Berhasil mengimpor data! ${registeredCount > 0 ? `${registeredCount} murid baru ditambahkan. ` : ''}${scoreUpdatesCount} nilai diperbarui.`,
+          message: `Berhasil mengimpor data! ${registeredCount > 0 ? `${registeredCount} murid baru ditambahkan. ` : ''}${addedColumnsCount > 0 ? `${addedColumnsCount} kolom ujian dipulihkan. ` : ''}${scoreUpdatesCount} nilai diperbarui.`,
         });
       } catch (err: any) {
         reject(new Error(err?.message || 'Gagal memproses file Excel/CSV.'));

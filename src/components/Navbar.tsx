@@ -1,6 +1,6 @@
 import React from 'react';
 import { Semester } from '../types';
-import { GraduationCap, ShieldCheck, User, CalendarDays } from 'lucide-react';
+import { GraduationCap, ShieldCheck, User, CalendarDays, Lock } from 'lucide-react';
 
 interface NavbarProps {
   currentMode: 'parent' | 'teacher';
@@ -43,8 +43,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               Semester:
             </span>
             <button
+              type="button"
               onClick={() => onSemesterChange('1')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                 semester === '1'
                   ? 'bg-white text-blue-700 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -53,14 +54,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               Semester 1 (Ganjil)
             </button>
             <button
-              onClick={() => onSemesterChange('2')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
-                semester === '2'
-                  ? 'bg-white text-blue-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Semester 2 (Genap) sementara dinonaktifkan"
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap shrink-0 text-slate-400 bg-slate-100/60 opacity-60 cursor-not-allowed flex items-center gap-1.5 select-none"
             >
-              Semester 2 (Genap)
+              <Lock className="w-3 h-3 shrink-0" />
+              <span>Semester 2 (Genap)</span>
             </button>
           </div>
         </div>

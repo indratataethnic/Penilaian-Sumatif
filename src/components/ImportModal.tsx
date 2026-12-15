@@ -12,7 +12,7 @@ import { UploadCloud, FileSpreadsheet, Download, AlertCircle, CheckCircle2, X } 
 interface ImportModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onImportSuccess: (result: { newStudents: Student[]; updatedGrades: StudentGrades; message: string }) => void;
+  onImportSuccess: (result: { newStudents: Student[]; updatedGrades: StudentGrades; newColumns?: ColumnDefinition[]; message: string }) => void;
   currentStudents: Student[];
   subjects: Subject[];
   columns: ColumnDefinition[];
@@ -116,7 +116,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           <div className="flex items-center justify-between p-3 bg-blue-50/70 border border-blue-100 rounded-xl">
             <div className="text-xs text-blue-900">
               <p className="font-semibold">Belum punya format Excel?</p>
-              <p className="text-blue-700">Unduh lembar format yang telah disesuaikan dengan seluruh mapel saat ini.</p>
+              <p className="text-blue-700">Unduh lembar format berisi kolom <strong>STS & SAS</strong> untuk seluruh mata pelajaran saat ini.</p>
             </div>
             <button
               type="button"

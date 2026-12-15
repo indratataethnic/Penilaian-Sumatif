@@ -216,13 +216,22 @@ export default function App() {
   const handleImportSuccess = (result: {
     newStudents: Student[];
     updatedGrades: StudentGrades;
+    newColumns?: ColumnDefinition[];
     message: string;
   }) => {
     commitDataChange((prev) => ({
       ...prev,
       students: result.newStudents,
       grades: result.updatedGrades,
+      columns: result.newColumns || prev.columns,
     }));
+  };
+
+  // Semester 2 is temporarily disabled
+  const handleSemesterChange = (sem: Semester) => {
+    if (sem === '1') {
+      setCurrentSemester('1');
+    }
   };
 
   return (
@@ -231,7 +240,7 @@ export default function App() {
       <Navbar
         currentMode={currentMode}
         semester={currentSemester}
-        onSemesterChange={setCurrentSemester}
+        onSemesterChange={handleSemesterChange}
         onRequestTeacherMode={() => setIsPasswordModalOpen(true)}
         onSwitchToParentMode={() => setCurrentMode('parent')}
       />
