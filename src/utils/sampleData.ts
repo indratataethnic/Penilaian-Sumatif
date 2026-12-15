@@ -6,8 +6,7 @@ export const DEFAULT_SUBJECTS: Subject[] = [
   { id: 'bindo', nama: 'Bahasa Indonesia', singkatan: 'B.INDO' },
   { id: 'matematika', nama: 'Matematika', singkatan: 'MTK' },
   { id: 'ipas', nama: 'IPAS', singkatan: 'IPAS' },
-  { id: 'seni_musik', nama: 'Seni Musik', singkatan: 'S.MUSIK' },
-  { id: 'seni_rupa', nama: 'Seni Rupa', singkatan: 'S.RUPA' },
+  { id: 'seni_budaya', nama: 'Seni Budaya', singkatan: 'S.BUD' },
   { id: 'pjok', nama: 'PJOK', singkatan: 'PJOK' },
   { id: 'binggris', nama: 'Bahasa Inggris', singkatan: 'B.ING' },
   { id: 'bjawa', nama: 'Bahasa Jawa', singkatan: 'B.JAWA' },
@@ -57,21 +56,21 @@ export function generateSampleGrades(
 
   // Baseline performance profile for each student
   const basePerformance: Record<string, { base: number; strengths: string[]; weaknesses: string[] }> = {
-    'std-1': { base: 84, strengths: ['matematika', 'ipas'], weaknesses: ['seni_rupa'] },
-    'std-2': { base: 91, strengths: ['bindo', 'pabp', 'seni_musik'], weaknesses: [] },
+    'std-1': { base: 84, strengths: ['matematika', 'ipas'], weaknesses: ['seni_budaya'] },
+    'std-2': { base: 91, strengths: ['bindo', 'pabp', 'seni_budaya'], weaknesses: [] },
     'std-3': { base: 73, strengths: ['pjok'], weaknesses: ['matematika', 'binggris'] }, // has remedial
-    'std-4': { base: 88, strengths: ['binggris', 'seni_rupa', 'bindo'], weaknesses: [] },
+    'std-4': { base: 88, strengths: ['binggris', 'seni_budaya', 'bindo'], weaknesses: [] },
     'std-5': { base: 80, strengths: ['ipas', 'pjok'], weaknesses: ['bjawa'] },
     'std-6': { base: 86, strengths: ['matematika', 'ipas'], weaknesses: [] },
-    'std-7': { base: 74, strengths: ['seni_musik', 'pabp'], weaknesses: ['matematika'] }, // slight remedial
+    'std-7': { base: 74, strengths: ['seni_budaya', 'pabp'], weaknesses: ['matematika'] }, // slight remedial
     'std-8': { base: 82, strengths: ['pjok', 'bjawa'], weaknesses: ['pancasila'] },
     'std-9': { base: 89, strengths: ['pabp', 'bindo', 'matematika'], weaknesses: [] },
-    'std-10': { base: 78, strengths: ['seni_rupa'], weaknesses: ['ipas'] },
+    'std-10': { base: 78, strengths: ['seni_budaya'], weaknesses: ['ipas'] },
     'std-11': { base: 92, strengths: ['matematika', 'ipas', 'pancasila', 'binggris'], weaknesses: [] }, // top student
-    'std-12': { base: 85, strengths: ['bindo', 'seni_musik'], weaknesses: [] },
+    'std-12': { base: 85, strengths: ['bindo', 'seni_budaya'], weaknesses: [] },
     'std-13': { base: 72, strengths: ['pjok'], weaknesses: ['matematika', 'bjawa', 'bindo'] }, // multiple remedial
     'std-14': { base: 87, strengths: ['pancasila', 'pabp', 'binggris'], weaknesses: [] },
-    'std-15': { base: 79, strengths: ['pjok', 'seni_rupa'], weaknesses: ['matematika'] },
+    'std-15': { base: 79, strengths: ['pjok', 'seni_budaya'], weaknesses: ['matematika'] },
   };
 
   students.forEach((student) => {

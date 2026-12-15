@@ -17,19 +17,114 @@ export interface AppStoredData {
   settings: AppSettings;
 }
 
+const OLD_ART_IDS = ['seni_musik', 'seni_rupa'];
+const SENI_BUDAYA_SUBJECT: Subject = {
+  id: 'seni_budaya',
+  nama: 'Seni Budaya',
+  singkatan: 'S.BUD',
+};
+
+/**
+ * Migrate legacy separate Seni Musik & Seni Rupa subjects into Seni Budaya,
+ * averaging any existing scores per assessment column so no grades are lost.
+ */
+export function migrateSubjectsData(data: AppStoredData): {
+  data: AppStoredData;
+  migrated: boolean;
+} {
+  const hasLegacySubject = data.subjects.some((s) => OLD_ART_IDS.includes(s.id));
+  const hasLegacyGrades = Object.values(data.grades || {}).some((semMap) =>
+    (['1', '2'] as const).some(
+      (sem) => semMap?.[sem]?.seni_musik !== undefined || semMap?.[sem]?.seni_rupa !== undefined
+    )
+  );
+
+  if (!hasLegacySubject && !hasLegacyGrades) {
+    return { data, migrated: false };
+  }
+
+  // Merge subject list keeping position of the first art subject
+  const hasSeniBudaya = data.subjects.some((s) => s.id === SENI_BUDAYA_SUBJECT.id);
+  let inserted = hasSeniBudaya;
+  const newSubjects: Subject[] = [];
+
+  for (const subj of data.subjects) {
+    if (OLD_ART_IDS.includes(subj.id)) {
+      if (!inserted) {
+        newSubjects.push(SENI_BUDAYA_SUBJECT);
+        inserted = true;
+      }
+      continue;
+    }
+    newSubjects.push(subj);
+  }
+
+  // Merge grades per student, semester, and column
+  const newGrades: StudentGrades = JSON.parse(JSON.stringify(data.grades || {}));
+  Object.keys(newGrades).forEach((stdId) => {
+    (['1', '2'] as const).forEach((sem) => {
+      const semGrades = newGrades[stdId]?.[sem];
+      if (!semGrades) return;
+
+      const musik = semGrades.seni_musik;
+      const rupa = semGrades.seni_rupa;
+      if (musik || rupa) {
+        const merged: Record<string, number | null> = { ...(semGrades.seni_budaya || {}) };
+        const colIds = new Set<string>([
+          ...Object.keys(musik || {}),
+          ...Object.keys(rupa || {}),
+        ]);
+
+        colIds.forEach((colId) => {
+          if (typeof merged[colId] === 'number') return;
+          const values: number[] = [];
+          if (typeof musik?.[colId] === 'number' && !isNaN(musik[colId] as number)) {
+            values.push(musik[colId] as number);
+          }
+          if (typeof rupa?.[colId] === 'number' && !isNaN(rupa[colId] as number)) {
+            values.push(rupa[colId] as number);
+          }
+          if (values.length > 0) {
+            const avg = values.reduce((a, b) => a + b, 0) / values.length;
+            merged[colId] = Math.round(avg * 10) / 10;
+          }
+        });
+
+        semGrades.seni_budaya = merged;
+        delete semGrades.seni_musik;
+        delete semGrades.seni_rupa;
+      }
+    });
+  });
+
+  return {
+    data: {
+      ...data,
+      subjects: newSubjects,
+      grades: newGrades,
+    },
+    migrated: true,
+  };
+}
+
 export function loadStoredData(): AppStoredData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.students) && parsed.grades) {
-        return {
+        const loaded: AppStoredData = {
           students: parsed.students,
           subjects: parsed.subjects || DEFAULT_SUBJECTS,
           columns: parsed.columns || DEFAULT_COLUMNS,
           grades: parsed.grades,
           settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
         };
+        const { data: migratedData, migrated } = migrateSubjectsData(loaded);
+        if (migrated) {
+          saveStoredData(migratedData);
+        }
+        return migratedData;
       }
     }
   } catch (e) {

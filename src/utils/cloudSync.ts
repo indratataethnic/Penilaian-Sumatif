@@ -1,6 +1,6 @@
 import { doc, onSnapshot, setDoc, getDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
-import { AppStoredData, loadStoredData, saveStoredData } from './storage';
+import { AppStoredData, loadStoredData, saveStoredData, migrateSubjectsData } from './storage';
 
 const CLASS_DOC_ID = 'kelas_5a';
 const COLLECTION_NAME = 'class_records';
@@ -47,15 +47,31 @@ export function subscribeToCloudData(
       if (snapshot.exists()) {
         const cloudData = snapshot.data();
         if (cloudData && Array.isArray(cloudData.students)) {
-          const formatted: AppStoredData = {
+          const rawFormatted: AppStoredData = {
             students: cloudData.students,
             subjects: cloudData.subjects,
             columns: cloudData.columns,
             grades: cloudData.grades,
             settings: cloudData.settings,
           };
+          const { data: formatted, migrated } = migrateSubjectsData(rawFormatted);
           saveStoredData(formatted);
           onDataLoaded(formatted);
+          if (migrated) {
+            try {
+              await setDoc(docRef, {
+                id: CLASS_DOC_ID,
+                students: formatted.students,
+                subjects: formatted.subjects,
+                columns: formatted.columns,
+                grades: formatted.grades,
+                settings: formatted.settings,
+                updatedAt: new Date().toISOString(),
+              });
+            } catch (err) {
+              console.error('Failed to persist migrated Seni Budaya subject to cloud:', err);
+            }
+          }
           onSyncStateChange?.('synced');
           return;
         }
