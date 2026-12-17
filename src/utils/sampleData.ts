@@ -23,7 +23,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   kkm: 75,
   schoolName: 'UPT SDN Karanganyar',
   className: 'Kelas 5A',
-  academicYear: '2025/2026',
+  academicYear: '2026/2027',
   teacherName: 'Indartha Meiputra, S.Pd.',
   headmasterName: 'Drs. Bambang Sudarsono, M.Pd.',
 };

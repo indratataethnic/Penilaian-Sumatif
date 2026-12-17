@@ -44,7 +44,9 @@ export function migrateSubjectsData(data: AppStoredData): {
     currentSettings.schoolName === 'SD Negeri Sekar Melati 01' ||
     currentSettings.className === 'Kelas 5-A' ||
     !currentSettings.teacherName ||
-    currentSettings.teacherName === 'Siti Rahmawati, S.Pd.';
+    currentSettings.teacherName === 'Siti Rahmawati, S.Pd.' ||
+    !currentSettings.academicYear ||
+    currentSettings.academicYear === '2025/2026';
 
   if (!hasLegacySubject && !hasLegacyGrades && !needsSchoolMigration) {
     return { data, migrated: false };
@@ -65,6 +67,10 @@ export function migrateSubjectsData(data: AppStoredData): {
       !currentSettings.teacherName || currentSettings.teacherName === 'Siti Rahmawati, S.Pd.'
         ? 'Indartha Meiputra, S.Pd.'
         : currentSettings.teacherName,
+    academicYear:
+      !currentSettings.academicYear || currentSettings.academicYear === '2025/2026'
+        ? '2026/2027'
+        : currentSettings.academicYear,
   };
 
   let newSubjects = data.subjects;
