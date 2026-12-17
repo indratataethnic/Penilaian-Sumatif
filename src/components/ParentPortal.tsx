@@ -282,7 +282,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({
                     {selectedStudent.nama}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {settings.schoolName} · Tahun Ajaran {settings.academicYear}
+                    {settings.schoolName} · Wali Kelas: {settings.teacherName} · Tahun Ajaran {settings.academicYear}
                   </p>
                 </div>
               </div>

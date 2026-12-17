@@ -286,7 +286,7 @@ export default function App() {
             {data.settings.schoolName} · Sistem Penilaian Sumatif Kurikulum Merdeka {data.settings.className}
           </p>
           <p className="text-slate-400">
-            Tahun Ajaran {data.settings.academicYear} · KKM: {data.settings.kkm}
+            Wali Kelas: {data.settings.teacherName} · Tahun Ajaran {data.settings.academicYear} · KKM: {data.settings.kkm}
           </p>
         </div>
       </footer>
